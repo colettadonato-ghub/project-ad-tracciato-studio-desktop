@@ -418,8 +418,13 @@ class Job:
         # immagine: copertura in grigi (più scuro = più alto), facciate tagliate in nero
         hmax = max(H or float(np.percentile(top[has], 99)) if has.any() else 1.0, 0.5)
         img = np.ones((r.h, r.w), np.float32)
-        img[has] = 0.93 - 0.38 * np.clip(top[has] / hmax, 0, 1)
-        img[cut > 0] = 0.35
+        # copertura piena (niente punti sparsi): chiudo i buchi tra i punti e propago la quota ai pixel vuoti
+        hole = max(int(0.06 / res) | 1, 3)
+        has_f = cv2.morphologyEx(has.astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (hole, hole))) > 0
+        has_f = cv2.medianBlur(has_f.astype(np.uint8), max(int(0.08 / res) | 1, 5)) > 0     # via le frange sottili
+        top_f = cv2.dilate(top.astype(np.float32), np.ones((hole, hole), np.uint8))
+        top_f = np.where(has, top, top_f)
+        img[has_f] = 0.93 - 0.38 * np.clip(top_f[has_f] / hmax, 0, 1)
         box = crop_box([facade if facade.any() else cut, has.astype(np.uint8)], int(2.0 / res))
         if solid is not None:
             bb = crop_box([solid], int(4.0 / res))
@@ -427,6 +432,7 @@ class Job:
         c0, c1, r0, r1 = box
         img = img[r0:r1, c0:c1]
         facade_c = facade[r0:r1, c0:c1]
+        other_c = (cut & (1 - cv2.dilate(facade, np.ones((5, 5), np.uint8))))[r0:r1, c0:c1]   # muri e recinzioni non di facciata
         ext = (r.x0 + c0 * res, r.x0 + c1 * res, r.y0 + r0 * res, r.y0 + r1 * res)
         info = {}
         if poly is not None:
@@ -437,7 +443,9 @@ class Job:
             info["height"] = round(H, 2)
 
         def draw(ax):
-            render.fill_mask(ax, facade_c, ext, res=res, min_w=self._line_w())   # facciate tagliate: vettoriale
+            # muri: una sola linea netta per muro (mezzeria), non una nuvola di pixel
+            render.draw_mask_lines(ax, other_c, ext, res, color=render.MATITA, lw=0.8, zorder=3, min_len=1.0)
+            render.draw_mask_lines(ax, facade_c, ext, res, color=render.INK, lw=1.6, zorder=4)
             if poly is not None:
                 cx, cy = poly.mean(0)              # niente linea di sagoma nel disegno: solo nome, superficie, altezza
                 ax.text(cx, cy + 0.2, "SAGOMA", fontsize=7, weight="bold", ha="center", zorder=6)

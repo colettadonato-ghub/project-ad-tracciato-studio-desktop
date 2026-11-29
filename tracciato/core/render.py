@@ -206,6 +206,95 @@ def fill_mask(ax, mask, ext, color="#000000", zorder=3, res=None, min_w=0.0, **k
     ax.add_patch(PathPatch(MPath(verts, codes), facecolor=color, edgecolor="none", lw=0, zorder=zorder))
 
 
+# ------------------------------------------------------------------ linee singole (scheletro)
+def skeletonize(mask):
+    """Scheletro (linea di mezzeria, spessore 1 pixel) di una maschera binaria: Zhang-Suen vettorizzato."""
+    a = np.pad((np.asarray(mask) > 0).astype(np.uint8), 1)
+    h, w = a.shape
+    while True:
+        changed = False
+        for step in (0, 1):
+            c = a[1:-1, 1:-1]
+            p2, p3, p4, p5 = a[:-2, 1:-1], a[:-2, 2:], a[1:-1, 2:], a[2:, 2:]
+            p6, p7, p8, p9 = a[2:, 1:-1], a[2:, :-2], a[1:-1, :-2], a[:-2, :-2]
+            n = p2.astype(np.int8) + p3 + p4 + p5 + p6 + p7 + p8 + p9
+            seq = [p2, p3, p4, p5, p6, p7, p8, p9, p2]
+            s = sum(((seq[i] == 0) & (seq[i + 1] == 1)).astype(np.int8) for i in range(8))
+            cond = (c == 1) & (n >= 2) & (n <= 6) & (s == 1)
+            if step == 0:
+                cond &= ((p2 * p4 * p6) == 0) & ((p4 * p6 * p8) == 0)
+            else:
+                cond &= ((p2 * p4 * p8) == 0) & ((p2 * p6 * p8) == 0)
+            if cond.any():
+                a[1:-1, 1:-1][cond] = 0
+                changed = True
+        if not changed:
+            break
+    return a[1:-1, 1:-1]
+
+
+def _ends(sk):
+    import cv2
+    nb = cv2.filter2D(sk, -1, np.ones((3, 3), np.float32), borderType=cv2.BORDER_CONSTANT) - sk
+    return (sk > 0) & (nb <= 1)
+
+
+def prune(sk, n):
+    """Toglie i piccoli rami (< n pixel) lasciati dallo scheletro, mantenendo intere le linee principali."""
+    import cv2
+    if n < 2:
+        return sk
+    cur = sk.copy()
+    for _ in range(n):
+        cur[_ends(cur)] = 0
+    grow = _ends(cur).astype(np.uint8)          # le estremità vere riprendono la lunghezza persa
+    keep = cur.copy()
+    k = np.ones((3, 3), np.uint8)
+    for _ in range(n):
+        grow = cv2.dilate(grow, k) & sk & (1 - keep)
+        keep |= grow
+    return keep
+
+
+def mask_lines(mask, ext, res, close_m=0.30, min_len=0.5, spur_m=0.15, eps_px=1.2):
+    """Da una maschera di pixel a linee singole in metri: chiude i buchi (e unisce le due facce di un muro),
+    ne prende la mezzeria, toglie i rametti, leviga e semplifica. Ritorna una lista di array (N, 2)."""
+    import cv2
+    m = (np.asarray(mask) > 0).astype(np.uint8)
+    if not m.any():
+        return []
+    k = max(int(round(close_m / res)) | 1, 3)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    sk = prune(skeletonize(m), int(round(spur_m / res)))
+    cnts, _ = cv2.findContours(sk.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    x0, x1, y0, y1 = ext
+    sx, sy = (x1 - x0) / m.shape[1], (y1 - y0) / m.shape[0]
+    out = []
+    w = 7
+    kern = np.ones(w) / w
+    for c in cnts:
+        p = c[:, 0, :].astype(np.float64)
+        if len(p) * res / 2 < min_len:               # il contorno dello scheletro percorre la linea due volte
+            continue
+        if len(p) > 2 * w:
+            pad = w // 2
+            e = np.vstack([p[-pad:], p, p[:pad]])
+            p = np.c_[np.convolve(e[:, 0], kern, "valid"), np.convolve(e[:, 1], kern, "valid")]
+        p = cv2.approxPolyDP(p.astype(np.float32).reshape(-1, 1, 2), eps_px, False)[:, 0, :].astype(np.float64)
+        if len(p) >= 2:
+            out.append(np.c_[x0 + (p[:, 0] + 0.5) * sx, y0 + (p[:, 1] + 0.5) * sy])
+    return out
+
+
+def draw_mask_lines(ax, mask, ext, res, color=INK, lw=0.7, zorder=4, **kw):
+    """Disegna le linee singole (mezzeria) dei pixel attivi di `mask`: un tratto netto, non una nuvola di pixel."""
+    from matplotlib.collections import LineCollection
+    lines = mask_lines(mask, ext, res, **kw)
+    if lines:
+        ax.add_collection(LineCollection(lines, colors=color, linewidths=lw, capstyle="round", joinstyle="round",
+                                         zorder=zorder))
+
+
 # ------------------------------------------------------------------ annotazioni ricorrenti
 def scale_bar(ax, x, y, length_hint):
     step = nice_step(length_hint)
