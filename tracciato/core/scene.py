@@ -125,6 +125,7 @@ class SceneParams:
     cut_h: float = 1.00                 # esterno: quota della sezione orizzontale per il perimetro
     cut_t: float = 0.30
     roi: list | None = None             # area di lavoro [xmin, ymin, xmax, ymax] (file): solo lì si rasterizza
+    roi_margin: float | None = None     # esterno: area di lavoro = riquadro dei prospetti (assi dei muri) + questo margine (m)
     levels: list = field(default_factory=list)
     lines: list = field(default_factory=list)
     level_marks: list = field(default_factory=list)   # quote da segnare in sezione (interno)
@@ -142,6 +143,7 @@ class SceneParams:
         if p.detail not in DETAIL_RES:
             p.detail = "alta"
         p.roi = [float(v) for v in p.roi[:4]] if p.roi and len(p.roi) >= 4 else None
+        p.roi_margin = float(p.roi_margin) if p.roi_margin not in (None, "") else None
         p.z0 = None if p.z0 in ("", None) else float(p.z0)
         p.angle = float(p.angle or 0)
         p.cut_h, p.cut_t = float(p.cut_h), float(p.cut_t)
@@ -257,9 +259,17 @@ class Job:
         corners = np.array([[b[0], b[1]], [b[3], b[1]], [b[3], b[4]], [b[0], b[4]]])
         pc = self.to_plan(corners)
         self.plan_box = (*(pc.min(0) - 0.5), *(pc.max(0) + 0.5))
-        if p.roi:            # area di lavoro: la griglia copre solo quella (più dettaglio a parità di memoria)
+        rc = None
+        if p.roi_margin is not None:
+            # riquadro dei prospetti nel riferimento dei muri (ruotato): niente allargamenti dovuti alla rotazione
+            pts = [q for ln in p.lines if ln.kind == "prospetto" for q in (ln.p1, ln.p2)]
+            if len(pts) >= 2:
+                pp = self.to_plan(pts)
+                rc = np.array([pp.min(0) - p.roi_margin, pp.max(0) + p.roi_margin])
+        if rc is None and p.roi:
             r = p.roi
             rc = self.to_plan([[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]])
+        if rc is not None:   # area di lavoro: la griglia copre solo quella (più dettaglio a parità di memoria)
             x0, y0, x1, y1 = (*rc.min(0), *rc.max(0))
             b = self.plan_box
             self.plan_box = (max(x0, b[0]), max(y0, b[1]), min(x1, b[2]), min(y1, b[3]))
@@ -412,7 +422,7 @@ class Job:
         img[cut > 0] = 0.35
         box = crop_box([facade if facade.any() else cut, has.astype(np.uint8)], int(2.0 / res))
         if solid is not None:
-            bb = crop_box([solid], int(6.0 / res))
+            bb = crop_box([solid], int(4.0 / res))
             box = bb or box
         c0, c1, r0, r1 = box
         img = img[r0:r1, c0:c1]
