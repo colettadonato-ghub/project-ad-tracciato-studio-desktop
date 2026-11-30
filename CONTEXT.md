@@ -1,7 +1,7 @@
 # AD - Tracciato Studio Pro — Contesto tecnico sviluppo
 
-> Ultimo aggiornamento: 2026-11-25  
-> Versione app: 0.3.0  
+> Ultimo aggiornamento: 2026-11-30  
+> Versione app: 0.3.1  
 > File principale: `desktop-lite-app/`
 
 ---
@@ -172,3 +172,28 @@ Output atteso (appartamento_prova.las interno):
 | 5 | 📋 TODO | `multipiano`: floor selector, slice automatica per livello Z |
 | 6 | 📋 TODO | Aggiungere `survey_type` nei metadati JSON di output |
 | 7 | 📋 TODO | Viewer anteprima pianta integrato nell'UI |
+
+---
+
+## 9. Stato del repository (2026-11-30)
+
+- `develop`: tutto il lavoro è qui, pubblicato su origin (ultimo commit al momento della nota: `9545496`).
+- `release/0.3.0`: creato da `develop` al commit `c332bb0` (versione 0.3.0). Dopo di allora `develop` ha ricevuto altre correzioni (area di lavoro della sagoma, muri a linea singola, scritta tolta) che il branch di release **non** contiene.
+- Tag `v0.3.0`: esiste solo in locale. Il push è fallito (probabilmente i tag non sono consentiti dalla sessione), quindi su GitHub non c'è ancora.
+- `main`: non toccato, ha ancora il nome e il codice vecchi.
+
+## 10. Lavoro fatto (0.3.0 e successivi)
+
+- Rinomina in "AD - Tracciato Studio Pro" (eseguibili `AD-Tracciato-Studio-Pro.exe` e `-CLI.exe`), versione 0.3.0.
+- Output: sottocartella `AAAA-MM-GG_HH-MM` per ogni elaborazione; scala selezionabile, predefinita 1:1 (PNG fuori formato calibrati, PDF in scala standard che entra in A0); PNG a 300 dpi.
+- Tavole più pulite: senza linee di quota, barra di scala, lati della sagoma e scritte interne; DXF senza contorni dei vani né quote. Le misure di porte e finestre restano opzionali.
+- Qualità della sagoma: area di lavoro limitata ai prospetti (nel riferimento dei muri), tetto dei pixel adattato alla RAM, copertura piena, muri disegnati come linee singole nitide.
+- Viewer: linee di sezione e prospetto bloccate di default, sbloccabili una a una o in gruppo, con trascinamento, spostamento ortogonale, frecce e coordinate numeriche; assi cartesiani con origine e quota 0 impostabili; colore reale RGB per i LAS; pannelli laterali apribili e chiudibili.
+
+## 11. Da verificare / ancora aperto
+
+- **Verifiche limitate**: provato solo su nuvole sintetiche e in un browser di prova, non su rilievi reali né nell'app completa. La qualità reale della sagoma va controllata rielaborando un rilievo vero.
+- **Colore**: funziona solo per LAS/LAZ con RGB. Per E57 non è ancora letto.
+- **Linee nere interne**: possono essere muri, ma anche arredi alti. Possibile filtro di lunghezza minima (soglia da decidere).
+- **Origine degli assi**: serve solo a leggere le coordinate nel viewer, non cambia gli elaborati. La scala del DXF resta in metri.
+- **Passi da decidere**: ripubblicare il tag, ricreare `release/0.3.0` dall'ultimo `develop` oppure aprire una 0.3.1, merge su `main`, valutare l'ortofoto a colori per i prospetti.
