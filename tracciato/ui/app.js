@@ -304,6 +304,7 @@
     if (saved.cut_h != null) { $("pCutH").value = saved.cut_h; }
     if (saved.cut_t != null) { $("pCutT").value = saved.cut_t; }
     if (saved.fill_walls != null) $("pFill").checked = saved.fill_walls;
+    if (saved.ortho != null) $("pOrtho").checked = saved.ortho;
     $("paramsTitle").textContent = `3 · Parametri · ${MODE_SHORT[m]}`;
     if (user) { S.maxStep = Math.max(S.maxStep, 3); }
     $("btnRun").disabled = !(S.file && S.mode && S.maxStep >= 3) || S.busy;
@@ -534,7 +535,7 @@
     const scene = {
       title: $("pTitle").value.trim() || "RILIEVO", detail: $("pDetail").value, scale: S.scale,
       z0: S.z0, bbox: S.prev.bbox, angle: S.prev.angle || 0, align: m === "interno" ? $("pAlign").checked : true,
-      fill_walls: $("pFill").checked, cut_h: num($("pCutH").value, 1), cut_t: num($("pCutT").value, 0.3),
+      fill_walls: $("pFill").checked, ortho: m === "esterno" && $("pOrtho").checked, cut_h: num($("pCutH").value, 1), cut_t: num($("pCutT").value, 0.3),
       levels: m === "multipiano" ? S.levels.map((l) => ({ ...l })) : [], lines,
       roi_margin: m === "esterno" && $("pRoi").checked ? 5 : null,
     };
@@ -549,7 +550,7 @@
   function renderSteps(stages) {
     $("steps").innerHTML = stages.map(([k, label]) =>
       `<li data-k="${k}" data-s="pending"><div class="row"><span class="name"><span class="ico pending"></span>${esc(label)}</span><span class="t"></span></div>` +
-      (["read", "levels", "bounds"].includes(k) ? `<div class="bar" hidden><i></i></div>` : "") + `</li>`).join("");
+      (["read", "levels", "bounds", "ortho_read", "ortho"].includes(k) ? `<div class="bar" hidden><i></i></div>` : "") + `</li>`).join("");
   }
   function setStage(k, st, seconds) {
     const li = $("steps").querySelector(`li[data-k="${k}"]`); if (!li) return;

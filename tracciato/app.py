@@ -182,7 +182,7 @@ class Api:
             if mode == "interno":
                 stages = list(pipeline.STAGES) + ([("sections", f"Sezioni verticali ({n_sec})")] if n_sec else [])
             else:
-                stages = scene.stages_for(mode, n_sec, len(sp.lines) - n_sec, bool(sp.bbox))
+                stages = scene.stages_for(mode, n_sec, len(sp.lines) - n_sec, bool(sp.bbox), sp.ortho)
             out = output_dir or pipeline.default_output_dir(input_path)
             settings = store.load_settings()
             sp_saved = settings.get("scene_params", {})

@@ -197,3 +197,19 @@ Output atteso (appartamento_prova.las interno):
 - **Linee nere interne**: possono essere muri, ma anche arredi alti. Possibile filtro di lunghezza minima (soglia da decidere).
 - **Origine degli assi**: serve solo a leggere le coordinate nel viewer, non cambia gli elaborati. La scala del DXF resta in metri.
 - **Passi da decidere**: ripubblicare il tag, ricreare `release/0.3.0` dall'ultimo `develop` oppure aprire una 0.3.1, merge su `main`, valutare l'ortofoto a colori per i prospetti.
+
+## 12. Ortofoto dei prospetti (a tile, come PointCab)
+
+Analisi di PointCab Origins 4.2 (cartella `test-lav/Orthophotos`): tile 1000×1000 px a 5 mm/px (5 m di lato),
+un pixel per punto senza interpolazione, layer separati (colore C, intensità L, delta D, dati E `.qdim`),
+`*-coord.txt` con gli angoli 3D di ogni tile, PDF multi-pagina con statistiche.
+
+Implementato in `tracciato/core/ortho.py` (+ `ortho_report.py` per il PDF, solo matplotlib):
+- risoluzione 5 mm, tile 5 m, z-buffer per pixel (vince il punto più vicino alla linea di vista) con colore RGB e intensità;
+- filtri: anti-trasparenza (scarta i punti > 12 cm dietro i vicini entro 40 mm), riempimento dei buchi interni (chiusura 80 mm, la sagoma non cresce), maschera di contrasto 0,5;
+- elaborazione tile per tile con bordo di 16 px dai vicini; una sola passata sul file, tile allocate dove ci sono punti; se la scena è enorme la risoluzione scende con avviso;
+- attivo da `SceneParams.ortho` (casella «Ortofoto a colori dei prospetti» in modalità esterno) o da `python tools/run_ortho.py <nuvola> <cartella>`.
+
+Cartelle prodotte: `<elaborazione>/ortofoto/Prospetto_<n>/{tile/{colore,intensita,profondita,quote},immagini,coordinate,report}`.
+Parametri tarati su `test-lav/studio-fabio` (LAS rado, 5 M punti): `fill_mm=80`, `leak_win_mm=40`, `leak_tol=0.12`.
+Non fatto: colore per E57 (iter_points non lo legge), esportazione `.qdim`/DXF/DWG, ortofoto per le sezioni.

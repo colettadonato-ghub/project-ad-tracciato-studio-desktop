@@ -53,7 +53,7 @@ def pixel_budget(bytes_per_px_total):
     return max(MAX_PIXELS, min(MAX_PIXELS_TOP, cap))
 
 
-def stages_for(mode, n_sections=0, n_elevations=0, has_bbox=True):
+def stages_for(mode, n_sections=0, n_elevations=0, has_bbox=True, ortho=False):
     st = []
     if not has_bbox:
         st.append(("bounds", "Ingombro della nuvola"))
@@ -62,6 +62,9 @@ def stages_for(mode, n_sections=0, n_elevations=0, has_bbox=True):
         st.append(("footprint", "Sagoma planimetrica e perimetro"))
         if n_elevations:
             st.append(("elevations", f"Prospetti ({n_elevations})"))
+            if ortho:
+                st.append(("ortho_read", "Ortofoto: lettura dei punti con colore"))
+                st.append(("ortho", "Ortofoto: tile a 5 mm e report PDF"))
     elif mode == "multipiano":
         st.append(("plans", "Piante dei livelli"))
     if n_sections:
@@ -122,6 +125,7 @@ class SceneParams:
     angle: float = 0.0                  # rotazione dominante dei muri (gradi)
     align: bool = True
     fill_walls: bool = True             # campitura degli elementi tagliati
+    ortho: bool = False                 # esterno: ortofoto a colori dei prospetti (tile 5 mm + report PDF)
     cut_h: float = 1.00                 # esterno: quota della sezione orizzontale per il perimetro
     cut_t: float = 0.30
     roi: list | None = None             # area di lavoro [xmin, ymin, xmax, ymax] (file): solo lì si rasterizza
@@ -634,7 +638,7 @@ def run_scene(input_path, out_dir, p: SceneParams, on_event=None, cancelled=None
 
     times, current = {}, {"name": None, "t0": None}
     n_sec = sum(ln.kind == "sezione" for ln in p.lines)
-    labels = dict(stages_for(p.mode, n_sec, len(p.lines) - n_sec, False))
+    labels = dict(stages_for(p.mode, n_sec, len(p.lines) - n_sec, False, p.ortho))
 
     def stage(name):
         now = time.perf_counter()
@@ -687,6 +691,11 @@ def run_scene(input_path, out_dir, p: SceneParams, on_event=None, cancelled=None
                 hooks.check(); stage("footprint"); job.footprint()
                 if any(ln.kind == "prospetto" for ln in p.lines):
                     hooks.check(); stage("elevations"); job.sections({"prospetto"})
+                    if p.ortho:
+                        from . import ortho
+                        hooks.check()
+                        job.outputs += ortho.run_ortho(str(src), out, p.lines, p.z0, p.bbox, title=p.title,
+                                                       hooks=hooks, source_name=src.name)
             elif p.mode == "multipiano":
                 hooks.check(); stage("plans"); job.plans()
             if any(ln.kind == "sezione" for ln in p.lines):
