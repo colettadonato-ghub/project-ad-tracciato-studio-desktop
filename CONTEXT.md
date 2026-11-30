@@ -1,7 +1,7 @@
 # AD - Tracciato Studio Pro — Contesto tecnico sviluppo
 
 > Ultimo aggiornamento: 2026-11-30  
-> Versione app: 0.3.1  
+> Versione app: 0.3.2  
 > File principale: `desktop-lite-app/`
 
 ---

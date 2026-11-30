@@ -134,6 +134,8 @@ desktop-lite-app/
 
 ## Versioni
 
+- **0.3.2**
+  - Correzione dell'eseguibile: all'avvio andava in errore con scipy (`No module named 'scipy._cyutility'`); ora il modulo è incluso nel pacchetto.
 - **0.3.1**
   - Sagoma: area di lavoro limitata ai prospetti e calcolata nel riferimento dei muri (niente allargamento con edifici ruotati), margini ridotti.
   - Sagoma: muri come linee singole (mezzeria) nitide, copertura piena senza punti sparsi, linee sottili portate a spessore minimo, rimossi i granelli isolati.
