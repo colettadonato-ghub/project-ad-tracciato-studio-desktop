@@ -446,13 +446,7 @@ class Job:
             # muri: una sola linea netta per muro (mezzeria), non una nuvola di pixel
             render.draw_mask_lines(ax, other_c, ext, res, color=render.MATITA, lw=0.8, zorder=3, min_len=1.0)
             render.draw_mask_lines(ax, facade_c, ext, res, color=render.INK, lw=1.6, zorder=4)
-            if poly is not None:
-                cx, cy = poly.mean(0)              # niente linea di sagoma nel disegno: solo nome, superficie, altezza
-                ax.text(cx, cy + 0.2, "SAGOMA", fontsize=7, weight="bold", ha="center", zorder=6)
-                ax.text(cx, cy - 0.3, f"{area:.2f} m²", fontsize=6.5, ha="center", zorder=6)
-                if H is not None:
-                    ax.text(cx, cy - 0.75, f"H max {H:.2f} m", fontsize=5.5, ha="center", color=render.MATITA,
-                            zorder=6)
+            # nessuna scritta dentro la pianta: superficie, perimetro e H max sono nel cartiglio
             self._marks(ax)
             render.north(ax, ext[1] + 0.6, ext[3] - 1.4)
 
