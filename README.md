@@ -134,6 +134,10 @@ desktop-lite-app/
 
 ## Versioni
 
+- **0.3.1**
+  - Sagoma: area di lavoro limitata ai prospetti e calcolata nel riferimento dei muri (niente allargamento con edifici ruotati), margini ridotti.
+  - Sagoma: muri come linee singole (mezzeria) nitide, copertura piena senza punti sparsi, linee sottili portate a spessore minimo, rimossi i granelli isolati.
+  - Rimossa una scritta dalle tavole.
 - **0.3.0**
   - Rinominata in *AD - Tracciato Studio Pro* (eseguibili `AD-Tracciato-Studio-Pro.exe` e `-CLI.exe`).
   - Elaborati salvati in una sottocartella `AAAA-MM-GG_HH-MM` per ogni elaborazione.
